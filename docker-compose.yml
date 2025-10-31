@@ -1,0 +1,46 @@
+version: "3.9"
+
+services:
+  paper:
+    image: itzg/minecraft-server:latest
+    container_name: mc-paper
+    restart: unless-stopped
+    ports:
+      - "25565:25565/tcp"
+      - "25565:25565/udp"
+    environment:
+      EULA: "TRUE"
+      TYPE: "PAPER"
+      VERSION: "1.21.8"
+      MEMORY: "2G"
+      ENABLE_AUTOPAUSE: "FALSE"
+      CREATE_CONSOLE_IN_PIPE: "true"
+    volumes:
+      - ./data:/data
+      - ./logs:/logs
+    healthcheck:
+      test: ["CMD", "mc-health"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+    command: >
+      bash -c "java -Xms2G -Xmx2G -jar /data/paper-1.21.8-60.jar nogui \ | tee -a /logs/server_logs.log"
+
+  # Watchtower – automaatne uuendus
+  watchtower:
+    image: containrrr/watchtower
+    container_name: watchtower
+    restart: unless-stopped
+    command: --cleanup --rolling-restart mc-paper
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
+
+  backup:
+    image: apline:latest
+    container_name: backup
+    restart: unless-stopped
+    volumes:
+        - ./scripts:/scripts
+    entrypoint: ["/bin/sh"]
+    command: -c "while true; do sh /scripts/backup.sh; sleep 100; done"
